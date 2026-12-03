@@ -1,19 +1,9 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { askClaude, parseJson } from "./claude.js";
 
-const HIST = "data/topics-history.json";
 export const FIELDS = ["lịch sử", "khoa học tự nhiên", "vũ trụ", "cơ thể con người", "kinh tế - tài chính", "công nghệ", "tâm lý học", "môi trường", "địa lý", "văn hóa", "toán học trong đời sống", "sức khỏe phổ thông"];
 
 export const norm = (s) => s.toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 export const slugify = (s) => norm(s).replace(/ /g, "-").slice(0, 50);
-export const loadHistory = () => (existsSync(HIST) ? JSON.parse(readFileSync(HIST, "utf8")) : []);
-export function saveHistory(t) {
-  const h = loadHistory();
-  h.push({ topic: t.topic, field: t.field, date: new Date().toISOString().slice(0, 10) });
-  mkdirSync("data", { recursive: true });
-  writeFileSync(HIST, JSON.stringify(h, null, 2));
-}
-
 // Tín hiệu xu hướng: chỉ lấy TIÊU ĐỀ/TỪ KHÓA làm gợi ý chủ đề, không dùng nội dung của ai.
 async function googleTrends() {
   try {
@@ -31,8 +21,7 @@ async function youtubeTrending() {
 }
 // TODO: TikTok Creative Center / Facebook: thêm hàm lấy tín hiệu ở đây khi đã có nguồn dữ liệu hợp lệ.
 
-export async function pickTopic(mode = "evergreen") {
-  const used = loadHistory().map((h) => h.topic);
+export async function pickTopic(mode = "evergreen", used = []) {
   let ctx;
   if (mode === "trend") {
     const signals = [...(await googleTrends()), ...(await youtubeTrending())];

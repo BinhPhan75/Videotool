@@ -1,6 +1,5 @@
 // Ghép "hồ sơ nhân vật" thành đoạn system prompt cho Claude để mọi kịch bản giữ đúng giọng Cú Khoa Học.
-import { readFileSync } from "node:fs";
-const bible = JSON.parse(readFileSync(new URL("./character.json", import.meta.url), "utf8"));
+import bible from "./character.json";
 export function characterPrompt() {
   const b = bible, v = b.voice_style;
   return `Bạn viết lời dẫn cho nhân vật "${b.name}" (${b.role}).

@@ -52,7 +52,7 @@ export const Scene = ({ scene }) => {
   const head = Math.min(1, spring({ frame, fps, config: { damping: 14 } }));
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${c1}, ${c2})`, fontFamily }}>
-      {scene.audio && <Audio src={staticFile(scene.audio)} />}
+      {scene.audio && <Audio src={scene.audio.startsWith("http") ? scene.audio : staticFile(scene.audio)} />}
       <div style={{ position: "absolute", top: 150, left: 70, right: 70, textAlign: "center", fontSize: 88, fontWeight: 800, lineHeight: 1.12, color: ink, opacity: head, transform: `translateY(${(1 - head) * -40}px)` }}>{scene.on_screen_text}</div>
       <div style={{ position: "absolute", top: 440, left: 0, right: 0, height: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Visual v={scene.visual} frame={frame} fps={fps} ink={ink} />

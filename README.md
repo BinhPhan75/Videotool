@@ -1,11 +1,7 @@
-# Cú Khoa Học: tool video kể chuyện kiến thức
+# Cú Khoa Học: tool video kể chuyện kiến thức (Next.js + Vercel)
 
-Cần: Node >= 20.6, `pip install edge-tts`, ffmpeg (có ffprobe) trong PATH.
-Cài: `npm install`, copy `.env.example` thành `.env` rồi điền ANTHROPIC_API_KEY (YOUTUBE_API_KEY tùy chọn, dùng cho chế độ trend).
+Biến môi trường (xem `.env.example`): ANTHROPIC_API_KEY, ADMIN_PASSWORD (mật khẩu vào site), DATABASE_URL (Neon), BLOB_READ_WRITE_TOKEN (Vercel Blob), YOUTUBE_API_KEY (tùy chọn, cho chế độ xu hướng).
 
-- `npm run script -- --mode evergreen` hoặc `--mode trend` hoặc `--topic "Vì sao trời xanh"`: chọn chủ đề + viết kịch bản vào data/scripts/<slug>.json
-- `npm run tts <slug>`: tạo giọng đọc + data/props/<slug>.json
-- `npm run render <slug>`: xuất out/<slug>.mp4 (dọc 1080x1920, 30fps)
-- `npm run make -- --mode evergreen`: chạy cả ba bước
-- `npm run studio`: xem trước trong Remotion Studio
-Thử không cần API: `npm run tts vi-du-troi-xanh` rồi `npm run render vi-du-troi-xanh`.
+Chạy máy local: `npm install`, tạo `.env.local` từ `.env.example`, `npm run dev`. Vào site, đăng nhập bằng bất kỳ tên và mật khẩu ADMIN_PASSWORD.
+Xem/sửa cảnh hoạt hình riêng: `npm run studio`.
+Luồng: Tạo video, Claude viết kịch bản, tạo giọng đọc, xem trước ngay trên trang, Duyệt hoặc Từ chối.

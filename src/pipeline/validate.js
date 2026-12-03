@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-const bible = JSON.parse(readFileSync(new URL("../character/character.json", import.meta.url), "utf8"));
+import bible from "../character/character.json";
 export const THEMES = ["sky", "night", "warm", "green"];
 export const VISUALS = ["icons", "big_number", "list", "bars"];
 
