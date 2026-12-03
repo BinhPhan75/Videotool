@@ -19,6 +19,12 @@ export default function CreateForm() {
   async function go() {
     setErr("");
     try {
+      if (mode === "blank") {
+        setBusy("Đang tạo bản nháp...");
+        const { id } = await call("/api/videos", { mode, topic });
+        router.push(`/videos/${id}`);
+        return;
+      }
       setBusy("Đang chọn chủ đề và viết kịch bản (30 đến 60 giây)...");
       const { id } = await call("/api/videos", { mode, topic });
       setBusy("Đang tạo giọng đọc...");
@@ -33,8 +39,9 @@ export default function CreateForm() {
         <select value={mode} onChange={(e) => setMode(e.target.value)} disabled={!!busy} aria-label="Chế độ chọn chủ đề">
           <option value="evergreen">Kiến thức đa lĩnh vực</option>
           <option value="trend">Theo xu hướng</option>
+          <option value="blank">Tự nhập (không dùng AI)</option>
         </select>
-        <input value={topic} onChange={(e) => setTopic(e.target.value)} disabled={!!busy} placeholder="Hoặc nhập chủ đề cụ thể (để trống nếu muốn tự chọn)" aria-label="Chủ đề" />
+        <input value={topic} onChange={(e) => setTopic(e.target.value)} disabled={!!busy} placeholder="Nhập chủ đề cụ thể (để trống nếu muốn tự chọn). Chế độ tự nhập: đây là tiêu đề video" aria-label="Chủ đề" />
         <button className="pri" onClick={go} disabled={!!busy}>Tạo video</button>
       </div>
       {busy && <p className="mut">{busy}</p>}
