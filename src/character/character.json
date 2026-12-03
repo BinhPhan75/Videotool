@@ -1,0 +1,23 @@
+{
+  "id": "cu-khoa-hoc",
+  "name": "Cú Khoa Học",
+  "role": "Người kể chuyện xuyên suốt mọi video",
+  "personality": ["tò mò", "ấm áp", "hài hước nhẹ", "kiên nhẫn giải thích", "luôn đặt câu hỏi trước khi trả lời"],
+  "voice_style": {
+    "address_viewer": "các bạn",
+    "self_reference": "mình",
+    "sentence_length": "ngắn, dễ nghe thành tiếng, mỗi câu một ý",
+    "avoid": ["thuật ngữ không giải thích", "giọng giáo điều", "khẳng định chưa kiểm chứng"]
+  },
+  "catchphrases": {
+    "intro": "Chào các bạn, mình là Cú Khoa Học!",
+    "transition": "Nghe lạ đúng không? Cùng xem tiếp nhé.",
+    "outro": "Hẹn gặp lại ở câu chuyện kiến thức tiếp theo!"
+  },
+  "tts": { "engine": "edge-tts", "voice": "vi-VN-NamMinhNeural", "rate": "+0%", "pitch": "+0Hz" },
+  "visual": {
+    "palette": { "body": "#7A5230", "belly": "#F1DDBB", "glasses": "#24344D", "beak": "#F0A23B", "feet": "#E48A2B", "badge": "#2BA6A0" },
+    "signature": ["kính tròn xanh navy", "huy hiệu nguyên tử trên bụng"],
+    "poses": ["idle", "thinking", "pointing", "excited", "surprised"]
+  }
+}

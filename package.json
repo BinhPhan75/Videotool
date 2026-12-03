@@ -1,0 +1,20 @@
+{
+  "name": "owl-video-tool",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "script": "node --env-file=.env src/cli.js script",
+    "tts": "node src/cli.js tts",
+    "render": "node src/cli.js render",
+    "make": "node --env-file=.env src/cli.js make",
+    "studio": "remotion studio src/video/index.js"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/google-fonts": "^4.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.0"
+  }
+}

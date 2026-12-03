@@ -1,0 +1,10 @@
+{"meta":{"title":"Vì sao bầu trời màu xanh?","description":"Cú Khoa Học giải thích hiện tượng tán xạ ánh sáng trong 40 giây.","hashtags":["#khoahoc","#kienthuc","#cukhoahoc","#baucoxanh","#hoctap"]},
+"claims":["Ánh sáng xanh bị tán xạ mạnh hơn ánh sáng đỏ khoảng 6 lần (tán xạ Rayleigh)"],
+"scenes":[
+{"narration":"Chào các bạn, mình là Cú Khoa Học! Bạn có bao giờ tự hỏi: vì sao bầu trời lại màu xanh?","pose":"excited","on_screen_text":"Vì sao trời xanh?","theme":"sky","owl_side":"left","visual":{"type":"icons","items":["🌤️","❓"]}},
+{"narration":"Ánh sáng Mặt Trời trông như màu trắng, nhưng thật ra nó là hỗn hợp của nhiều màu, giống như cầu vồng.","pose":"pointing","on_screen_text":"Ánh sáng trắng = nhiều màu","theme":"warm","owl_side":"right","visual":{"type":"icons","items":["☀️","🌈"]}},
+{"narration":"Khi đi vào bầu khí quyển, ánh sáng va vào các phân tử khí và bị tán xạ theo mọi hướng.","pose":"thinking","on_screen_text":"Tán xạ ánh sáng","theme":"sky","owl_side":"left","visual":{"type":"list","items":["Ánh sáng vào khí quyển","Va chạm phân tử khí","Tán xạ mọi hướng"]}},
+{"narration":"Ánh sáng xanh có bước sóng ngắn nên bị tán xạ mạnh hơn ánh sáng đỏ, gần sáu lần.","pose":"pointing","on_screen_text":"Xanh bị tán xạ nhiều hơn","theme":"green","owl_side":"right","visual":{"type":"bars","items":[{"label":"Xanh","value":5.9},{"label":"Đỏ","value":1}]}},
+{"narration":"Vì vậy nhìn hướng nào, ánh sáng xanh cũng tới mắt bạn từ khắp bầu trời. Còn lúc hoàng hôn, ánh sáng phải đi quãng đường dài hơn nên màu đỏ và cam ở lại.","pose":"surprised","on_screen_text":"Hoàng hôn thì đỏ","theme":"warm","owl_side":"left","visual":{"type":"big_number","value":"≈ 6 lần","caption":"xanh bị tán xạ mạnh hơn đỏ"}},
+{"narration":"Vậy là bầu trời xanh nhờ sự tán xạ ánh sáng. Hẹn gặp lại ở câu chuyện kiến thức tiếp theo!","pose":"excited","on_screen_text":"Hẹn gặp lại!","theme":"night","owl_side":"right","visual":{"type":"icons","items":["🦉","💙"]}}
+]}
