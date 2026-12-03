@@ -39,9 +39,26 @@ const Visual = ({ v, frame, fps, ink }) => {
   return null;
 };
 
+// Bố cục theo khung hình: dọc xếp chồng, ngang chia hai cột (nội dung một bên, cú và lời thoại một bên).
+function layout(w, h, left) {
+  if (w > h * 1.2) {
+    const col = 600, gap = 60, tw = w - col - gap * 3;
+    const tx = left ? col + gap * 2 : gap, ox = left ? gap : tw + gap * 2;
+    return { wide: true, head: { x: tx, y: 60, w: tw, fs: 76 }, vis: { x: tx, y: 250, w: tw, h: h - 310 }, owl: { x: ox, y: 50, w: col, h: h - 100, size: 420, fs: 34 } };
+  }
+  const tall = h / w > 1.6, small = h <= w * 1.1, bot = tall ? 250 : 50;
+  const ow = tall ? 470 : small ? 300 : 340;
+  return {
+    wide: false,
+    head: { x: 70, y: tall ? 150 : small ? 70 : 100, w: w - 140, fs: small ? 64 : 88 },
+    vis: { x: 0, y: tall ? 440 : small ? 240 : 300, w, h: tall ? 800 : small ? 440 : 560 },
+    owl: { x: 30, y: h - bot - ow, w: w - 60, h: ow, size: ow, fs: small ? 32 : tall ? 38 : 36 },
+  };
+}
+
 export const Scene = ({ scene }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width: w, height: h } = useVideoConfig();
   const [c1, c2] = THEMES[scene.theme] || THEMES.sky;
   const ink = scene.theme === "night" ? "#F5F1E6" : NAVY;
   const speaking = frame < scene.frames - 15;
@@ -49,17 +66,19 @@ export const Scene = ({ scene }) => {
   const blink = frame % 110 < 4;
   const bob = Math.sin(frame / 12) * 6;
   const left = scene.owl_side === "left";
+  const L = layout(w, h, left);
+  const k = Math.min(1, L.vis.h / 760, L.vis.w / 900);
   const head = Math.min(1, spring({ frame, fps, config: { damping: 14 } }));
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${c1}, ${c2})`, fontFamily }}>
       {scene.audio && <Audio src={scene.audio.startsWith("http") ? scene.audio : staticFile(scene.audio)} />}
-      <div style={{ position: "absolute", top: 150, left: 70, right: 70, textAlign: "center", fontSize: 88, fontWeight: 800, lineHeight: 1.12, color: ink, opacity: head, transform: `translateY(${(1 - head) * -40}px)` }}>{scene.on_screen_text}</div>
-      <div style={{ position: "absolute", top: 440, left: 0, right: 0, height: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <Visual v={scene.visual} frame={frame} fps={fps} ink={ink} />
+      <div style={{ position: "absolute", top: L.head.y, left: L.head.x, width: L.head.w, textAlign: "center", fontSize: L.head.fs, fontWeight: 800, lineHeight: 1.12, color: ink, opacity: head, transform: `translateY(${(1 - head) * -40}px)` }}>{scene.on_screen_text}</div>
+      <div style={{ position: "absolute", top: L.vis.y, left: L.vis.x, width: L.vis.w, height: L.vis.h, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ transform: `scale(${k})` }}><Visual v={scene.visual} frame={frame} fps={fps} ink={ink} /></div>
       </div>
-      <div style={{ position: "absolute", bottom: 250, left: 30, right: 30, height: 470, display: "flex", flexDirection: left ? "row" : "row-reverse", alignItems: "center", gap: 20 }}>
-        <div style={{ transform: `translateY(${bob}px)` }}><Owl size={470} pose={scene.pose} mouthOpen={mouthOpen} blink={blink} /></div>
-        <div style={{ flex: 1, background: "#fff", color: NAVY, borderRadius: 36, padding: "28px 34px", fontSize: 38, fontWeight: 600, lineHeight: 1.35 }}>{scene.narration}</div>
+      <div style={{ position: "absolute", top: L.owl.y, left: L.owl.x, width: L.owl.w, height: L.owl.h, display: "flex", flexDirection: L.wide ? "column" : left ? "row" : "row-reverse", alignItems: "center", gap: 20 }}>
+        <div style={{ transform: `translateY(${bob}px)`, flex: "none" }}><Owl size={L.owl.size} pose={scene.pose} mouthOpen={mouthOpen} blink={blink} /></div>
+        <div style={{ flex: 1, alignSelf: L.wide ? "stretch" : "auto", background: "#fff", color: NAVY, borderRadius: 36, padding: "28px 34px", fontSize: L.owl.fs, fontWeight: 600, lineHeight: 1.35 }}>{scene.narration}</div>
       </div>
     </AbsoluteFill>
   );

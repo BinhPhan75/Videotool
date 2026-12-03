@@ -1,6 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { FIELDS, FORMATS, DURATIONS } from "@/src/options.js";
+
+const MODES = [
+  ["manual", "Tôi nhập chủ đề", "AI viết kịch bản cho chủ đề của bạn"],
+  ["evergreen", "AI chọn chủ đề", "Kiến thức đa lĩnh vực, không trùng video cũ"],
+  ["trend", "Theo xu hướng", "Chủ đề đang được quan tâm ở Việt Nam"],
+  ["blank", "Tự viết kịch bản", "Không dùng AI, bạn nhập từng cảnh"],
+];
 
 async function call(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -11,40 +19,105 @@ async function call(url, body) {
 
 export default function CreateForm() {
   const router = useRouter();
-  const [mode, setMode] = useState("evergreen");
+  const [mode, setMode] = useState("manual");
   const [topic, setTopic] = useState("");
+  const [field, setField] = useState("all");
+  const [notes, setNotes] = useState("");
+  const [seconds, setSeconds] = useState(60);
+  const [ratio, setRatio] = useState("9:16");
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  const ai = mode !== "blank";
+  const f = FORMATS[ratio];
+  const modeName = MODES.find((m) => m[0] === mode)[1];
+  const summary = `${modeName} · ${f.label}${ai ? ` · khoảng ${DURATIONS.find((d) => d[0] === seconds)[1]}` : ""}${mode === "manual" && topic.trim() ? ` · "${topic.trim()}"` : ""}`;
 
   async function go() {
     setErr("");
+    if (mode === "manual" && !topic.trim()) return setErr("Hãy nhập chủ đề cho video.");
     try {
-      if (mode === "blank") {
+      const body = { mode, topic, field, notes, seconds, ratio };
+      if (!ai) {
         setBusy("Đang tạo bản nháp...");
-        const { id } = await call("/api/videos", { mode, topic });
+        const { id } = await call("/api/videos", body);
         router.push(`/videos/${id}`);
         return;
       }
-      setBusy("Đang chọn chủ đề và viết kịch bản (30 đến 60 giây)...");
-      const { id } = await call("/api/videos", { mode, topic });
+      setBusy("Đang viết kịch bản (có thể mất 30 giây đến 1 phút)...");
+      const { id } = await call("/api/videos", body);
       setBusy("Đang tạo giọng đọc...");
       await call(`/api/videos/${id}/audio`);
       router.push(`/videos/${id}`);
     } catch (e) { setErr(e.message); setBusy(""); }
   }
 
+  const dis = !!busy;
   return (
     <div className="card">
+      <fieldset disabled={dis}>
+        <legend>1. Cách chọn chủ đề</legend>
+        <div className="opts">
+          {MODES.map(([k, n, d]) => (
+            <label className="opt" key={k}><input type="radio" name="mode" checked={mode === k} onChange={() => setMode(k)} /><span><b>{n}</b><small>{d}</small></span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset disabled={dis}>
+        <legend>2. Nội dung</legend>
+        {(mode === "manual" || mode === "blank") && (
+          <>
+            <label className="f" htmlFor="tp">{mode === "manual" ? "Chủ đề của video" : "Tiêu đề video"}</label>
+            <input id="tp" style={{ width: "100%" }} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={mode === "manual" ? "Ví dụ: Vì sao bầu trời màu xanh?" : "Tiêu đề (có thể sửa sau)"} />
+          </>
+        )}
+        {mode === "evergreen" && (
+          <>
+            <label className="f" htmlFor="fl">Lĩnh vực</label>
+            <select id="fl" value={field} onChange={(e) => setField(e.target.value)}>
+              <option value="all">Tất cả lĩnh vực</option>
+              {FIELDS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </>
+        )}
+        {ai && (
+          <>
+            <label className="f" htmlFor="nt">Ghi chú thêm cho AI (không bắt buộc): đối tượng người xem, giọng điệu, ý cần có</label>
+            <textarea id="nt" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ví dụ: dành cho học sinh cấp 2, giọng vui, có ví dụ đời thường" />
+          </>
+        )}
+      </fieldset>
+
+      {ai && (
+        <fieldset disabled={dis}>
+          <legend>3. Thời lượng</legend>
+          <div className="opts sm">
+            {DURATIONS.map(([s, n]) => <label className="opt" key={s}><input type="radio" name="dur" checked={seconds === s} onChange={() => setSeconds(s)} /><b>{n}</b></label>)}
+          </div>
+        </fieldset>
+      )}
+
+      <fieldset disabled={dis}>
+        <legend>{ai ? "4" : "3"}. Khung hình</legend>
+        <div className="opts">
+          {Object.entries(FORMATS).map(([k, x]) => {
+            const m = 30 / Math.max(x.width, x.height);
+            return (
+              <label className="opt" key={k}>
+                <input type="radio" name="ratio" checked={ratio === k} onChange={() => setRatio(k)} />
+                <span className="shape" style={{ width: Math.round(x.width * m), height: Math.round(x.height * m) }} aria-hidden="true" />
+                <span><b>{x.label}</b><small>{x.hint}</small></span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <p className="sum">{summary}</p>
       <div className="row">
-        <select value={mode} onChange={(e) => setMode(e.target.value)} disabled={!!busy} aria-label="Chế độ chọn chủ đề">
-          <option value="evergreen">Kiến thức đa lĩnh vực</option>
-          <option value="trend">Theo xu hướng</option>
-          <option value="blank">Tự nhập (không dùng AI)</option>
-        </select>
-        <input value={topic} onChange={(e) => setTopic(e.target.value)} disabled={!!busy} placeholder="Nhập chủ đề cụ thể (để trống nếu muốn tự chọn). Chế độ tự nhập: đây là tiêu đề video" aria-label="Chủ đề" />
-        <button className="pri" onClick={go} disabled={!!busy}>Tạo video</button>
+        <button className="pri" onClick={go} disabled={dis}>Tạo video</button>
+        {busy && <span className="mut">{busy}</span>}
       </div>
-      {busy && <p className="mut">{busy}</p>}
       {err && <p className="err">{err}</p>}
     </div>
   );

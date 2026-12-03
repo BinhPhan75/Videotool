@@ -1,9 +1,11 @@
 import bible from "../character/character.json";
+import { targets } from "../options.js";
 export const THEMES = ["sky", "night", "warm", "green"];
 export const VISUALS = ["icons", "big_number", "list", "bars"];
 
-export function validateScript(s) {
+export function validateScript(s, { seconds } = {}) {
   const e = [];
+  const T = targets(seconds || s?.target_seconds || 60);
   if (!s || typeof s !== "object") return ["Kết quả không phải object"];
   const m = s.meta || {};
   if (!m.title || m.title.length > 80) e.push("meta.title bắt buộc, tối đa 80 ký tự");
@@ -11,7 +13,7 @@ export function validateScript(s) {
   if (!Array.isArray(m.hashtags) || m.hashtags.length < 3) e.push("meta.hashtags cần ít nhất 3");
   if (!Array.isArray(s.claims) || !s.claims.length) e.push("thiếu claims (các khẳng định cần kiểm chứng)");
   const sc = s.scenes;
-  if (!Array.isArray(sc) || sc.length < 6 || sc.length > 14) return [...e, "scenes cần 6-14 cảnh"];
+  if (!Array.isArray(sc) || sc.length < T.scenesMin || sc.length > T.scenesMax) return [...e, `scenes cần ${T.scenesMin}-${T.scenesMax} cảnh cho video khoảng ${T.seconds} giây`];
   let words = 0;
   sc.forEach((x, i) => {
     const w = `cảnh ${i + 1}`, v = x.visual || {};
@@ -27,6 +29,6 @@ export function validateScript(s) {
     else if (v.type === "list" && !(v.items?.length >= 2 && v.items.length <= 4)) e.push(`${w}: list cần 2-4 mục`);
     else if (v.type === "bars" && !(v.items?.length >= 2 && v.items.length <= 5 && v.items.every((b) => b.label && typeof b.value === "number"))) e.push(`${w}: bars cần 2-5 mục {label, value:số}`);
   });
-  if (words < 120 || words > 300) e.push(`tổng lời đọc ${words} từ, cần 120-300`);
+  if (words < T.wordsMin || words > T.wordsMax) e.push(`tổng lời đọc ${words} từ, cần ${T.wordsMin}-${T.wordsMax} để video dài khoảng ${T.seconds} giây`);
   return e;
 }

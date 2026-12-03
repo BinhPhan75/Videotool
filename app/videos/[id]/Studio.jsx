@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Player } from "@remotion/player";
 import { Story } from "@/src/video/Story.jsx";
+import { FORMATS, WPS } from "@/src/options.js";
 
 const FPS = 30;
 const POSES = [["idle", "Đứng nghe"], ["thinking", "Suy nghĩ"], ["pointing", "Chỉ ý chính"], ["excited", "Hào hứng"], ["surprised", "Ngạc nhiên"]];
@@ -10,7 +11,7 @@ const THEMES = [["sky", "Trời xanh"], ["warm", "Ấm"], ["green", "Xanh lá"],
 const VTYPES = [["icons", "Biểu tượng"], ["big_number", "Số lớn"], ["list", "Danh sách"], ["bars", "Biểu đồ cột"]];
 const LABEL = { scripted: "Có kịch bản", audio_ready: "Chờ duyệt", approved: "Đã duyệt", rejected: "Từ chối" };
 const DEFAULT_VISUAL = { icons: { type: "icons", items: ["🦉"] }, big_number: { type: "big_number", value: "100", caption: "mô tả" }, list: { type: "list", items: ["Ý 1", "Ý 2"] }, bars: { type: "bars", items: [{ label: "A", value: 2 }, { label: "B", value: 1 }] } };
-const estFrames = (t) => Math.max(75, Math.ceil((t.trim().split(/\s+/).length / 2.6) * FPS) + 15);
+const estFrames = (t) => Math.max(75, Math.ceil((t.trim().split(/\s+/).length / WPS) * FPS) + 15);
 const newScene = () => ({ narration: "Nội dung cảnh mới.", pose: "idle", on_screen_text: "Tiêu đề", theme: "sky", owl_side: "left", visual: structuredClone(DEFAULT_VISUAL.icons) });
 const tidy = (v) => (Array.isArray(v.items) && typeof v.items[0] !== "object" ? { ...v, items: v.items.filter((x) => x && x.trim()) } : v);
 
@@ -41,6 +42,8 @@ export default function Studio({ video }) {
   const stale = scenes.filter((s) => !s.audio).length;
   const i = Math.min(sel, script.scenes.length - 1);
   const cur = script.scenes[i], v = cur.visual, meta = script.meta;
+  const ratio = script.format?.ratio || "9:16", fmt = FORMATS[ratio] || FORMATS["9:16"];
+  const setFormat = (r) => mutate((n) => { n.format = { ratio: r, width: FORMATS[r].width, height: FORMATS[r].height }; });
   const claims = script.claims || [];
   const allTicked = claims.every((_, k) => ticked[k]);
 
@@ -67,7 +70,7 @@ export default function Studio({ video }) {
   const copy = (t) => navigator.clipboard?.writeText(t);
   const caption = `${meta.title}\n\n${meta.description}\n\n${meta.hashtags.join(" ")}`;
   function download() {
-    const out = { slug: `video-${video.id}`, fps: FPS, scenes, totalFrames: total, meta };
+    const out = { slug: `video-${video.id}`, fps: FPS, scenes, totalFrames: total, meta, width: fmt.width, height: fmt.height };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
     a.download = `video-${video.id}.json`; a.click();
@@ -86,7 +89,7 @@ export default function Studio({ video }) {
       {err && <p className="err">{err}</p>}
       {warn.length > 0 && <div className="card"><b>Lưu ý về kịch bản:</b><ul>{warn.map((w, k) => <li key={k}>{w}</li>)}</ul></div>}
 
-      <div className="studio">
+      <div className={`studio${fmt.width > fmt.height ? " wide" : ""}`}>
         <div>
           <h2 style={{ marginTop: 0 }}>Các cảnh</h2>
           <div className="scenes">
@@ -106,8 +109,10 @@ export default function Studio({ video }) {
         </div>
 
         <div className="sticky">
-          <Player ref={player} component={Story} inputProps={{ scenes, totalFrames: total }} durationInFrames={total} fps={FPS} compositionWidth={1080} compositionHeight={1920} controls style={{ width: "100%", aspectRatio: "9 / 16", borderRadius: 12 }} />
-          <p className="mut">Tổng khoảng {Math.round(total / FPS)} giây. Chỉnh sửa hiện ngay ở đây, giọng đọc cần bấm "Tạo giọng đọc" khi đổi lời.</p>
+          <Player ref={player} component={Story} inputProps={{ scenes, totalFrames: total }} durationInFrames={total} fps={FPS} compositionWidth={fmt.width} compositionHeight={fmt.height} controls style={{ width: "100%", aspectRatio: `${fmt.width} / ${fmt.height}`, borderRadius: 12 }} />
+          <label className="f" htmlFor="fm">Khung hình</label>
+          <select id="fm" value={ratio} onChange={(e) => setFormat(e.target.value)}>{Object.entries(FORMATS).map(([k, f]) => <option key={k} value={k}>{f.label} ({f.hint})</option>)}</select>
+          <p className="mut">Tổng khoảng {Math.round(total / FPS)} giây{script.target_seconds ? ` (mục tiêu ${script.target_seconds} giây)` : ""}. Chỉnh sửa hiện ngay ở đây, giọng đọc cần bấm "Tạo giọng đọc" khi đổi lời.</p>
         </div>
 
         <div>

@@ -23,5 +23,6 @@ export async function buildAudioAndProps(id, script, prev) {
     total += frames;
     scenes.push({ ...s, audio: blob.url, frames });
   }
-  return { fps: FPS, scenes, totalFrames: total, meta: script.meta };
+  const f = script.format || {};
+  return { fps: FPS, scenes, totalFrames: total, meta: script.meta, width: f.width || 1080, height: f.height || 1920 };
 }

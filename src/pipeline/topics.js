@@ -1,6 +1,6 @@
 import { askClaude, parseJson } from "./claude.js";
+import { FIELDS } from "../options.js";
 
-export const FIELDS = ["lịch sử", "khoa học tự nhiên", "vũ trụ", "cơ thể con người", "kinh tế - tài chính", "công nghệ", "tâm lý học", "môi trường", "địa lý", "văn hóa", "toán học trong đời sống", "sức khỏe phổ thông"];
 
 export const norm = (s) => s.toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 export const slugify = (s) => norm(s).replace(/ /g, "-").slice(0, 50);
@@ -21,13 +21,14 @@ async function youtubeTrending() {
 }
 // TODO: TikTok Creative Center / Facebook: thêm hàm lấy tín hiệu ở đây khi đã có nguồn dữ liệu hợp lệ.
 
-export async function pickTopic(mode = "evergreen", used = []) {
+export async function pickTopic(mode = "evergreen", used = [], { field, notes } = {}) {
   let ctx;
   if (mode === "trend") {
     const signals = [...(await googleTrends()), ...(await youtubeTrending())];
     if (!signals.length) throw new Error("Không lấy được tín hiệu xu hướng. Dùng --mode evergreen hoặc đặt YOUTUBE_API_KEY.");
     ctx = `Tín hiệu đang hot ở Việt Nam (chỉ dùng để rút CHỦ ĐỀ, không sao chép nội dung của ai):\n- ${signals.join("\n- ")}`;
-  } else ctx = `Các lĩnh vực: ${FIELDS.join(", ")}.`;
+  } else ctx = field ? `Lĩnh vực: ${field}.` : `Các lĩnh vực: ${FIELDS.join(", ")}.`;
+  if (notes) ctx += `\nGhi chú của người làm video: ${notes}`;
   const text = await askClaude({
     system: "Bạn là biên tập viên kênh kể chuyện kiến thức bằng hoạt hình đơn giản cho khán giả Việt Nam.",
     user: `${ctx}\n\nĐã làm (tránh trùng): ${used.slice(-60).join("; ") || "chưa có"}\n\nĐề xuất 8 chủ đề kiến thức có thể kể thành video 60-90 giây, dễ minh họa bằng icon/biểu đồ đơn giản. ${mode === "trend" ? "Mỗi chủ đề phải liên quan một tín hiệu hot, nhưng viết như một câu chuyện kiến thức nền, không đưa tin." : ""}\nLoại bỏ: chính trị, tai nạn/thảm họa gây sốc, đời tư người nổi tiếng, lời khuyên chữa bệnh, tin chưa kiểm chứng.\nChỉ trả JSON: [{"topic":"","angle":"góc kể hấp dẫn","field":"","appeal":1-10,"visualizable":1-10,"safety":1-10}]`,
