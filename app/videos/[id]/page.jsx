@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db, ensureSchema } from "@/lib/db";
-import Review from "./Review";
+import Studio from "./Studio";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export default async function VideoPage({ params }) {
   return (
     <>
       <p><Link href="/">← Danh sách</Link></p>
-      <Review video={v} />
+      <Studio video={v} />
     </>
   );
 }

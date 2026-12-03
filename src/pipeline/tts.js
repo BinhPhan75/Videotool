@@ -6,11 +6,14 @@ import bible from "../character/character.json";
 const FPS = 30;
 
 // Mỗi cảnh: giọng đọc mp3 -> đo thời lượng -> đưa lên Vercel Blob -> số khung hình.
-export async function buildAudioAndProps(id, script) {
+export async function buildAudioAndProps(id, script, prev) {
+  const reuse = new Map((prev?.scenes || []).map((s) => [s.narration, s]));
   const t = bible.tts;
   let total = 0;
   const scenes = [];
   for (const [i, s] of script.scenes.entries()) {
+    const old = reuse.get(s.narration); // cảnh không đổi lời đọc thì dùng lại giọng cũ
+    if (old?.audio) { scenes.push({ ...s, audio: old.audio, frames: old.frames }); total += old.frames; continue; }
     const res = await new EdgeTTS(s.narration, t.voice, { rate: t.rate, pitch: t.pitch }).synthesize();
     const buf = Buffer.from(await res.audio.arrayBuffer());
     let dur = (await parseBuffer(buf, { mimeType: "audio/mpeg" }).catch(() => null))?.format?.duration;

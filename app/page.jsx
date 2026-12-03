@@ -12,7 +12,7 @@ export default async function Home() {
     rows = await db()`select id, status, coalesce(script->'meta'->>'title', topic->>'topic') as title, created_at from videos order by id desc limit 50`;
   } catch (e) { err = e.message; }
   return (
-    <>
+    <div className="narrow">
       <h1>Cú Khoa Học</h1>
       <CreateForm />
       <h2>Video đã tạo</h2>
@@ -23,6 +23,6 @@ export default async function Home() {
           <span>{r.title}</span><span className="tag">{LABEL[r.status] || r.status}</span>
         </Link>
       ))}
-    </>
+    </div>
   );
 }

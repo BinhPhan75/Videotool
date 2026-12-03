@@ -10,9 +10,9 @@ export async function POST(_req, { params }) {
   try {
     await ensureSchema();
     const sql = db();
-    const [row] = await sql`select script from videos where id = ${id}`;
+    const [row] = await sql`select script, props from videos where id = ${id}`;
     if (!row) return NextResponse.json({ error: "Không tìm thấy video" }, { status: 404 });
-    const props = await buildAudioAndProps(id, row.script);
+    const props = await buildAudioAndProps(id, row.script, row.props);
     await sql`update videos set props = ${JSON.stringify(props)}::jsonb, status = 'audio_ready', error = null where id = ${id}`;
     return NextResponse.json({ ok: true });
   } catch (e) {
