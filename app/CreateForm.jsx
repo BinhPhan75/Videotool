@@ -10,6 +10,12 @@ const MODES = [
   ["blank", "Tự viết kịch bản", "Không dùng AI, bạn nhập từng cảnh"],
 ];
 
+const PRODS = [
+  ["owl", "Hoạt hình Cú Khoa Học", "Tự dựng, có giọng đọc, chỉnh sửa trong Studio"],
+  ["ai", "Mô hình AI tạo clip (API)", "Prompt tự sinh, tạo clip cho từng cảnh"],
+  ["external", "Công cụ AI khác", "Nhận prompt, tạo ngoài rồi nhập video lại"],
+];
+
 async function call(url, body) {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
@@ -25,6 +31,7 @@ export default function CreateForm() {
   const [notes, setNotes] = useState("");
   const [seconds, setSeconds] = useState(60);
   const [ratio, setRatio] = useState("9:16");
+  const [prod, setProd] = useState("owl");
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const ai = mode !== "blank";
@@ -45,9 +52,8 @@ export default function CreateForm() {
       }
       setBusy("Đang viết kịch bản (có thể mất 30 giây đến 1 phút)...");
       const { id } = await call("/api/videos", body);
-      setBusy("Đang tạo giọng đọc...");
-      await call(`/api/videos/${id}/audio`);
-      router.push(`/videos/${id}`);
+      if (prod !== "external") { setBusy("Đang tạo giọng đọc..."); await call(`/api/videos/${id}/audio`); }
+      router.push(`/videos/${id}?tab=${prod}`);
     } catch (e) { setErr(e.message); setBusy(""); }
   }
 
@@ -112,6 +118,15 @@ export default function CreateForm() {
           })}
         </div>
       </fieldset>
+
+      {ai && (
+        <fieldset disabled={dis}>
+          <legend>5. Cách dựng video</legend>
+          <div className="opts">
+            {PRODS.map(([k, n, d]) => <label className="opt" key={k}><input type="radio" name="prod" checked={prod === k} onChange={() => setProd(k)} /><span><b>{n}</b><small>{d}</small></span></label>)}
+          </div>
+        </fieldset>
+      )}
 
       <p className="sum">{summary}</p>
       <div className="row">

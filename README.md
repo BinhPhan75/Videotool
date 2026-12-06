@@ -5,3 +5,5 @@ Biến môi trường (xem `.env.example`): ANTHROPIC_API_KEY hoặc META_API_KE
 Chạy máy local: `npm install`, tạo `.env.local` từ `.env.example`, `npm run dev`. Vào site, đăng nhập bằng bất kỳ tên và mật khẩu ADMIN_PASSWORD.
 Xem/sửa cảnh hoạt hình riêng: `npm run studio`.
 Luồng: Tạo video, Claude viết kịch bản, tạo giọng đọc, xem trước ngay trên trang, Duyệt hoặc Từ chối.
+
+Tạo video bằng AI: khai báo GEMINI_API_KEY (và tùy chọn VEO_MODELS, cách nhau bằng dấu phẩy) để dùng Google Veo qua API. Claude và Meta Muse chỉ viết nội dung, không tạo video. Công cụ khác: sao chép prompt rồi nhập video lại trong Studio.

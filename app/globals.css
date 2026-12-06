@@ -42,3 +42,10 @@ legend{font-weight:600;margin-bottom:8px;padding:0}
 .opt input{margin-top:5px}.opt b{display:block}.opt small{color:var(--mut)}
 .shape{border:2px solid var(--ink);border-radius:3px;display:inline-block;flex:none;margin-top:3px}
 .sum{padding:10px 12px;border-radius:10px;background:var(--bg);border:1px dashed var(--line)}
+
+.btnlike{display:inline-block;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card);color:var(--ink);text-decoration:none;font-size:1rem}
+.btnlike:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.ptxt{min-height:90px;font-size:.9rem;margin-top:6px}
+.tag.err{color:var(--bad)}
+summary{cursor:pointer}
+h2{margin-top:18px}

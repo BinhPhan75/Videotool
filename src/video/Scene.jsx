@@ -1,4 +1,4 @@
-import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig, spring } from "remotion";
+import { AbsoluteFill, Audio, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig, spring } from "remotion";
 import { loadFont } from "@remotion/google-fonts/BeVietnamPro";
 import { Owl } from "../character/Owl.jsx";
 
@@ -70,12 +70,13 @@ export const Scene = ({ scene }) => {
   const k = Math.min(1, L.vis.h / 760, L.vis.w / 900);
   const head = Math.min(1, spring({ frame, fps, config: { damping: 14 } }));
   return (
-    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${c1}, ${c2})`, fontFamily }}>
+    <AbsoluteFill style={{ background: scene.clip ? "#000" : `linear-gradient(180deg, ${c1}, ${c2})`, fontFamily }}>
       {scene.audio && <Audio src={scene.audio.startsWith("http") ? scene.audio : staticFile(scene.audio)} />}
-      <div style={{ position: "absolute", top: L.head.y, left: L.head.x, width: L.head.w, textAlign: "center", fontSize: L.head.fs, fontWeight: 800, lineHeight: 1.12, color: ink, opacity: head, transform: `translateY(${(1 - head) * -40}px)` }}>{scene.on_screen_text}</div>
-      <div style={{ position: "absolute", top: L.vis.y, left: L.vis.x, width: L.vis.w, height: L.vis.h, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      {scene.clip && <OffthreadVideo src={scene.clip} muted style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+      <div style={{ position: "absolute", top: L.head.y, left: L.head.x, width: L.head.w, textAlign: "center", fontSize: L.head.fs, fontWeight: 800, lineHeight: 1.12, color: scene.clip ? "#fff" : ink, textShadow: scene.clip ? "0 4px 24px rgba(0,0,0,.65)" : "none", opacity: head, transform: `translateY(${(1 - head) * -40}px)` }}>{scene.on_screen_text}</div>
+      {!scene.clip && <div style={{ position: "absolute", top: L.vis.y, left: L.vis.x, width: L.vis.w, height: L.vis.h, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ transform: `scale(${k})` }}><Visual v={scene.visual} frame={frame} fps={fps} ink={ink} /></div>
-      </div>
+      </div>}
       <div style={{ position: "absolute", top: L.owl.y, left: L.owl.x, width: L.owl.w, height: L.owl.h, display: "flex", flexDirection: L.wide ? "column" : left ? "row" : "row-reverse", alignItems: "center", gap: 20 }}>
         <div style={{ transform: `translateY(${bob}px)`, flex: "none" }}><Owl size={L.owl.size} pose={scene.pose} mouthOpen={mouthOpen} blink={blink} /></div>
         <div style={{ flex: 1, alignSelf: L.wide ? "stretch" : "auto", background: "#fff", color: NAVY, borderRadius: 36, padding: "28px 34px", fontSize: L.owl.fs, fontWeight: 600, lineHeight: 1.35 }}>{scene.narration}</div>

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Player } from "@remotion/player";
 import { Story } from "@/src/video/Story.jsx";
 import { FORMATS, WPS } from "@/src/options.js";
+import AiPanel from "./AiPanel";
 
 const FPS = 30;
 const POSES = [["idle", "Đứng nghe"], ["thinking", "Suy nghĩ"], ["pointing", "Chỉ ý chính"], ["excited", "Hào hứng"], ["surprised", "Ngạc nhiên"]];
@@ -22,7 +23,7 @@ async function api(url, method, body) {
   return j;
 }
 
-export default function Studio({ video }) {
+export default function Studio({ video, tab }) {
   const router = useRouter();
   const player = useRef(null);
   const [script, setScript] = useState(video.script);
@@ -33,6 +34,8 @@ export default function Studio({ video }) {
   const [err, setErr] = useState(video.error || "");
   const [warn, setWarn] = useState([]);
   const [ticked, setTicked] = useState({});
+  const [view, setView] = useState(video.script.final_video ? "final" : "scenes");
+  const [auto, setAuto] = useState(false);
   useEffect(() => setProps(video.props), [video.props]);
 
   const audio = useMemo(() => new Map((props?.scenes || []).map((s) => [s.narration, s])), [props]);
@@ -51,6 +54,11 @@ export default function Studio({ video }) {
   const setScene = (p) => mutate((n) => Object.assign(n.scenes[i], p));
   const setVisual = (p) => mutate((n) => Object.assign(n.scenes[i].visual, p));
   const setMeta = (p) => mutate((n) => Object.assign(n.meta, p));
+  const setPrompt = (k, t) => mutate((n) => { n.scenes[k].prompt = t; });
+  const setPrompts = (arr) => mutate((n) => n.scenes.forEach((s, k) => { if (arr && arr[k]) s.prompt = arr[k]; else delete s.prompt; }));
+  const applyClip = (key, url) => { mutate((n) => n.scenes.forEach((s) => { if (s.narration === key) s.clip = url; })); setAuto(true); };
+  const removeClip = (k) => { mutate((n) => { delete n.scenes[k].clip; }); setAuto(true); };
+  const setFinal = (f) => { mutate((n) => { if (f) n.final_video = f; else delete n.final_video; }); setAuto(true); setView(f ? "final" : "scenes"); };
   const select = (k) => { setSel(k); player.current?.seekTo(starts[k]); };
   const move = (d) => { const j = i + d; if (j < 0 || j >= script.scenes.length) return; mutate((n) => { [n.scenes[i], n.scenes[j]] = [n.scenes[j], n.scenes[i]]; }); setSel(j); };
   const dup = () => { mutate((n) => n.scenes.splice(i + 1, 0, structuredClone(n.scenes[i]))); setSel(i + 1); };
@@ -67,6 +75,7 @@ export default function Studio({ video }) {
   const save = () => run("Đang lưu...", persist);
   const voice = () => run("Đang tạo giọng đọc cho các cảnh mới...", async () => { if (dirty) await persist(); await api(`/api/videos/${video.id}/audio`, "POST"); });
   const setStatus = (s) => run("Đang cập nhật...", () => api(`/api/videos/${video.id}/status`, "POST", { status: s }));
+  useEffect(() => { if (auto) { setAuto(false); run("Đang lưu...", persist); } }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
   const copy = (t) => navigator.clipboard?.writeText(t);
   const caption = `${meta.title}\n\n${meta.description}\n\n${meta.hashtags.join(" ")}`;
   function download() {
@@ -109,7 +118,8 @@ export default function Studio({ video }) {
         </div>
 
         <div className="sticky">
-          <Player ref={player} component={Story} inputProps={{ scenes, totalFrames: total }} durationInFrames={total} fps={FPS} compositionWidth={fmt.width} compositionHeight={fmt.height} controls style={{ width: "100%", aspectRatio: `${fmt.width} / ${fmt.height}`, borderRadius: 12 }} />
+          {script.final_video && <div className="row" style={{ marginBottom: 8 }}><button onClick={() => setView("scenes")} disabled={view === "scenes"}>Dựng từ cảnh</button><button onClick={() => setView("final")} disabled={view === "final"}>Video đã nhập</button></div>}
+          {script.final_video && view === "final" ? <video src={script.final_video.url} controls playsInline style={{ width: "100%", borderRadius: 12, background: "#000" }} /> : <Player ref={player} component={Story} inputProps={{ scenes, totalFrames: total }} durationInFrames={total} fps={FPS} compositionWidth={fmt.width} compositionHeight={fmt.height} controls style={{ width: "100%", aspectRatio: `${fmt.width} / ${fmt.height}`, borderRadius: 12 }} />}
           <label className="f" htmlFor="fm">Khung hình</label>
           <select id="fm" value={ratio} onChange={(e) => setFormat(e.target.value)}>{Object.entries(FORMATS).map(([k, f]) => <option key={k} value={k}>{f.label} ({f.hint})</option>)}</select>
           <p className="mut">Tổng khoảng {Math.round(total / FPS)} giây{script.target_seconds ? ` (mục tiêu ${script.target_seconds} giây)` : ""}. Chỉnh sửa hiện ngay ở đây, giọng đọc cần bấm "Tạo giọng đọc" khi đổi lời.</p>
@@ -154,15 +164,18 @@ export default function Studio({ video }) {
             <input id="mh" style={{ width: "100%" }} value={meta.hashtags.join(" ")} onChange={(e) => setMeta({ hashtags: e.target.value.split(/\s+/) })} />
           </div>
 
+          <AiPanel videoId={video.id} script={script} ratio={ratio} setPrompt={setPrompt} setPrompts={setPrompts} applyClip={applyClip} removeClip={removeClip} setFinal={setFinal} defaultOpen={tab === "ai" || tab === "external"} defaultMethod={tab === "external" ? "external" : "api"} />
+
           <div className="card">
             <h2 style={{ marginTop: 0 }}>Xuất bản</h2>
             <p className="mut" style={{ marginTop: 0 }}>1. Kiểm chứng nội dung trước khi duyệt:</p>
             {claims.map((c, k) => <label key={k} style={{ display: "block", marginBottom: 6 }}><input type="checkbox" style={{ minWidth: 0, flex: "none" }} checked={!!ticked[k]} onChange={(e) => setTicked({ ...ticked, [k]: e.target.checked })} /> {c}</label>)}
             <div className="row" style={{ margin: "12px 0" }}>
-              <button className="pri" disabled={!!busy || dirty || stale > 0 || !allTicked || video.status === "approved"} onClick={() => setStatus("approved")}>Duyệt</button>
+              <button className="pri" disabled={!!busy || dirty || (stale > 0 && !script.final_video) || !allTicked || video.status === "approved"} onClick={() => setStatus("approved")}>Duyệt</button>
               <button className="bad" disabled={!!busy || video.status === "rejected"} onClick={() => setStatus("rejected")}>Từ chối</button>
-              {(dirty || stale > 0) && <span className="mut">Cần lưu và tạo giọng đọc trước khi duyệt.</span>}
+              {(dirty || (stale > 0 && !script.final_video)) && <span className="mut">Cần lưu và tạo giọng đọc trước khi duyệt.</span>}
             </div>
+            {script.final_video && <p><a href={script.final_video.url} download target="_blank" rel="noreferrer">Tải video đã nhập ({script.final_video.name})</a></p>}
             <p className="mut">2. Xuất video: tải gói dựng rồi chạy trên máy của bạn (cần Chrome):</p>
             <button disabled={stale > 0} onClick={download}>Tải gói dựng (.json)</button>
             <p className="mut"><code>npx remotion render src/video/index.js Story video-{video.id}.mp4 --props=video-{video.id}.json</code></p>
