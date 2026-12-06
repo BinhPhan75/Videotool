@@ -3,6 +3,7 @@ import { db, ensureSchema } from "@/lib/db";
 import { pickTopic } from "@/src/pipeline/topics.js";
 import { writeScript } from "@/src/pipeline/writeScript.js";
 import { FORMATS, targets } from "@/src/options.js";
+import { PLACEHOLDER } from "@/src/prompts.js";
 
 export const maxDuration = 300;
 
@@ -10,6 +11,13 @@ const blank = (title) => ({
   meta: { title: title || "Video mới", description: "", hashtags: ["#khoahoc", "#kienthuc"] },
   claims: [],
   scenes: [{ narration: "Chào các bạn, mình là Cú Khoa Học!", pose: "excited", on_screen_text: "Xin chào!", theme: "sky", owl_side: "left", visual: { type: "icons", items: ["🦉", "🔬"] } }],
+});
+
+const promptOnly = (topic, notes, seconds) => ({
+  meta: { title: topic, description: "", hashtags: ["#khoahoc", "#kienthuc"] },
+  claims: [],
+  brief: { topic, notes: notes || "", seconds },
+  scenes: [{ narration: PLACEHOLDER, pose: "idle", on_screen_text: topic.slice(0, 40), theme: "sky", owl_side: "left", visual: { type: "icons", items: ["🦉"] } }],
 });
 
 // Bước 1: tạo kịch bản theo lựa chọn ở form (chế độ, chủ đề, lĩnh vực, ghi chú, thời lượng, khung hình).
@@ -24,7 +32,11 @@ export async function POST(req) {
     await ensureSchema();
     const sql = db();
     let topic, script;
-    if (mode === "blank") {
+    if (mode === "prompt") { // chỉ tạo prompt từ chủ đề, không gọi AI
+      if (!text) return NextResponse.json({ error: "Hãy nhập chủ đề" }, { status: 400 });
+      topic = { topic: text, field: "tùy chọn" };
+      script = promptOnly(text, b.notes?.trim(), T.seconds);
+    } else if (mode === "blank") {
       topic = { topic: text || "Video tự nhập", field: "tùy chọn" };
       script = blank(text);
     } else {

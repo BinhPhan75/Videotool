@@ -7,6 +7,7 @@ const MODES = [
   ["manual", "Tôi nhập chủ đề", "AI viết kịch bản cho chủ đề của bạn"],
   ["evergreen", "AI chọn chủ đề", "Kiến thức đa lĩnh vực, không trùng video cũ"],
   ["trend", "Theo xu hướng", "Chủ đề đang được quan tâm ở Việt Nam"],
+  ["prompt", "Chỉ tạo prompt", "Không gọi AI: dựng prompt từ chủ đề để dán vào công cụ khác"],
   ["blank", "Tự viết kịch bản", "Không dùng AI, bạn nhập từng cảnh"],
 ];
 
@@ -34,20 +35,21 @@ export default function CreateForm() {
   const [prod, setProd] = useState("owl");
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
-  const ai = mode !== "blank";
+  const ai = mode !== "blank" && mode !== "prompt";
+  const showDur = mode !== "blank";
   const f = FORMATS[ratio];
   const modeName = MODES.find((m) => m[0] === mode)[1];
-  const summary = `${modeName} · ${f.label}${ai ? ` · khoảng ${DURATIONS.find((d) => d[0] === seconds)[1]}` : ""}${mode === "manual" && topic.trim() ? ` · "${topic.trim()}"` : ""}`;
+  const summary = `${modeName} · ${f.label}${showDur ? ` · khoảng ${DURATIONS.find((d) => d[0] === seconds)[1]}` : ""}${mode === "manual" && topic.trim() ? ` · "${topic.trim()}"` : ""}`;
 
   async function go() {
     setErr("");
-    if (mode === "manual" && !topic.trim()) return setErr("Hãy nhập chủ đề cho video.");
+    if ((mode === "manual" || mode === "prompt") && !topic.trim()) return setErr("Hãy nhập chủ đề cho video.");
     try {
       const body = { mode, topic, field, notes, seconds, ratio };
       if (!ai) {
         setBusy("Đang tạo bản nháp...");
         const { id } = await call("/api/videos", body);
-        router.push(`/videos/${id}`);
+        router.push(`/videos/${id}${mode === "prompt" ? "?tab=external" : ""}`);
         return;
       }
       setBusy("Đang viết kịch bản (có thể mất 30 giây đến 1 phút)...");
@@ -71,10 +73,10 @@ export default function CreateForm() {
 
       <fieldset disabled={dis}>
         <legend>2. Nội dung</legend>
-        {(mode === "manual" || mode === "blank") && (
+        {mode !== "evergreen" && mode !== "trend" && (
           <>
-            <label className="f" htmlFor="tp">{mode === "manual" ? "Chủ đề của video" : "Tiêu đề video"}</label>
-            <input id="tp" style={{ width: "100%" }} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={mode === "manual" ? "Ví dụ: Vì sao bầu trời màu xanh?" : "Tiêu đề (có thể sửa sau)"} />
+            <label className="f" htmlFor="tp">{mode === "manual" || mode === "prompt" ? "Chủ đề của video" : "Tiêu đề video"}</label>
+            <input id="tp" style={{ width: "100%" }} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder={mode !== "blank" ? "Ví dụ: Vì sao bầu trời màu xanh?" : "Tiêu đề (có thể sửa sau)"} />
           </>
         )}
         {mode === "evergreen" && (
@@ -86,7 +88,7 @@ export default function CreateForm() {
             </select>
           </>
         )}
-        {ai && (
+        {showDur && (
           <>
             <label className="f" htmlFor="nt">Ghi chú thêm cho AI (không bắt buộc): đối tượng người xem, giọng điệu, ý cần có</label>
             <textarea id="nt" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ví dụ: dành cho học sinh cấp 2, giọng vui, có ví dụ đời thường" />
@@ -94,7 +96,7 @@ export default function CreateForm() {
         )}
       </fieldset>
 
-      {ai && (
+      {showDur && (
         <fieldset disabled={dis}>
           <legend>3. Thời lượng</legend>
           <div className="opts sm">
@@ -104,7 +106,7 @@ export default function CreateForm() {
       )}
 
       <fieldset disabled={dis}>
-        <legend>{ai ? "4" : "3"}. Khung hình</legend>
+        <legend>{showDur ? "4" : "3"}. Khung hình</legend>
         <div className="opts">
           {Object.entries(FORMATS).map(([k, x]) => {
             const m = 30 / Math.max(x.width, x.height);

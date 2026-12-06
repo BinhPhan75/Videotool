@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { basePrompts, sceneSeconds } from "@/src/prompts.js";
+import { basePrompts, sceneSeconds, isBrief } from "@/src/prompts.js";
 import { uploadFile } from "./upload";
 
 async function post(url, body) {
@@ -22,6 +22,8 @@ export default function AiPanel({ videoId, script, ratio, setPrompt, setPrompts,
   const polling = useRef(false);
   const storeKey = `owl-jobs-${videoId}`;
   const base = useMemo(() => basePrompts(script), [script]);
+  const brief = isBrief(script);
+  const m = brief ? "external" : method;
   const pv = (i) => script.scenes[i].prompt ?? base.scenes[i];
 
   useEffect(() => {
@@ -86,19 +88,22 @@ export default function AiPanel({ videoId, script, ratio, setPrompt, setPrompts,
       <textarea id="mp" className="ptxt" readOnly value={base.master} />
       <div className="row" style={{ marginTop: 8 }}><button onClick={() => copy(base.master)}>Sao chép prompt tổng thể</button></div>
 
+      {brief && <p className="mut">Chế độ chỉ tạo prompt: không gọi AI. Muốn có prompt từng cảnh, hãy viết lời dẫn ở "Cảnh 1" hoặc tạo kịch bản bằng AI.</p>}
+      {!brief && <>
       <h2>Prompt từng cảnh (clip minh họa)</h2>
       <p className="mut">Cú Khoa Học được ghép lên trên clip bằng phần mềm, nên prompt cảnh chỉ mô tả hình minh họa.</p>
       <div className="row"><button onClick={enhance} disabled={busy}>{busy ? "Đang viết..." : "Nhờ AI viết lại prompt hay hơn"}</button><button onClick={() => setPrompts(null)}>Đặt lại prompt mặc định</button></div>
+      </>}
 
       <fieldset style={{ marginTop: 14 }}>
         <legend>Cách tạo video</legend>
         <div className="opts">
-          <label className="opt"><input type="radio" name="method" checked={method === "api"} onChange={() => setMethod("api")} /><span><b>Tự động qua API</b><small>Dùng mô hình đã khai báo trong biến môi trường</small></span></label>
-          <label className="opt"><input type="radio" name="method" checked={method === "external"} onChange={() => setMethod("external")} /><span><b>Dùng công cụ AI khác</b><small>Sao chép prompt, tạo xong nhập video lại</small></span></label>
+          {!brief && <label className="opt"><input type="radio" name="method" checked={method === "api"} onChange={() => setMethod("api")} /><span><b>Tự động qua API</b><small>Dùng mô hình đã khai báo trong biến môi trường</small></span></label>}
+          <label className="opt"><input type="radio" name="method" checked={m === "external"} onChange={() => setMethod("external")} /><span><b>Dùng công cụ AI khác</b><small>Sao chép prompt, tạo xong nhập video lại</small></span></label>
         </div>
       </fieldset>
 
-      {method === "api" && (
+      {m === "api" && (
         <div style={{ marginBottom: 12 }}>
           {models === null && <p className="mut">Đang kiểm tra mô hình...</p>}
           {models?.length === 0 && <p className="err">Chưa có mô hình tạo video nào được khai báo. Thêm biến <code>GEMINI_API_KEY</code> (tùy chọn <code>VEO_MODELS</code>) trong Vercel rồi Redeploy. Claude và Meta Muse chỉ viết nội dung, không tạo video.</p>}
@@ -112,7 +117,7 @@ export default function AiPanel({ videoId, script, ratio, setPrompt, setPrompts,
           )}
         </div>
       )}
-      {method === "external" && (
+      {m === "external" && (
         <div style={{ marginBottom: 12 }}>
           <ol>
             <li>Sao chép prompt tổng thể (hoặc từng cảnh) và dán vào công cụ AI bạn chọn.</li>
@@ -127,7 +132,7 @@ export default function AiPanel({ videoId, script, ratio, setPrompt, setPrompts,
       )}
       {msg && <p className="err">{msg}</p>}
 
-      {script.scenes.map((s, i) => {
+      {!brief && script.scenes.map((s, i) => {
         const job = jobs[s.narration];
         return (
           <div className="card" key={i} style={{ marginBottom: 8 }}>
@@ -139,7 +144,7 @@ export default function AiPanel({ videoId, script, ratio, setPrompt, setPrompts,
             {job?.state === "failed" && <p className="err">{job.error}</p>}
             <div className="tools">
               <button onClick={() => copy(pv(i))}>Sao chép</button>
-              {method === "api" && model && <button disabled={job?.state === "running"} onClick={() => gen([i])}>{s.clip ? "Tạo lại clip" : "Tạo clip"}</button>}
+              {m === "api" && model && <button disabled={job?.state === "running"} onClick={() => gen([i])}>{s.clip ? "Tạo lại clip" : "Tạo clip"}</button>}
               <label className="btnlike">{prog[i] != null ? `Đang tải ${prog[i]}%` : "Nhập clip"}<input type="file" accept="video/*" hidden onChange={(e) => e.target.files[0] && importFile(e.target.files[0], i, (url) => applyClip(s.narration, url))} /></label>
               {s.clip && <><a className="btnlike" href={s.clip} target="_blank" rel="noreferrer">Xem clip</a><button className="bad" onClick={() => removeClip(i)}>Xóa clip</button></>}
             </div>
