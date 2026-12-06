@@ -12,7 +12,7 @@ visual là MỘT trong:
  {"type":"big_number","value":"8 phút","caption":"..."}
  {"type":"list","items":["...", ...]} (2-4 mục ngắn)
  {"type":"bars","items":[{"label":"...","value":số}]} (2-5 mục)
-Quy tắc: ${T.scenesMin}-${T.scenesMax} cảnh (khoảng ${T.sceneHint} cảnh); tổng lời đọc khoảng ${T.wordsHint} từ (trong khoảng ${T.wordsMin} đến ${T.wordsMax}) để video dài khoảng ${T.seconds} giây; cảnh đầu có câu hỏi gây tò mò và câu chào; cảnh cuối có kết và lời tạm biệt; nội dung hoàn toàn gốc; số liệu chỉ dùng loại phổ biến, kiểm chứng được, không bịa; xen kẽ owl_side và đa dạng visual.`;
+Quy tắc: ${T.scenesMin}-${T.scenesMax} cảnh (khoảng ${T.sceneHint} cảnh); tổng lời đọc khoảng ${T.wordsHint} từ (trong khoảng ${T.wordsMin} đến ${T.wordsMax}) để video dài khoảng ${T.seconds} giây; ${T.short ? "đây là video ngắn: bỏ lời chào và lời tạm biệt dài, mở bằng một câu hỏi hoặc ý gây tò mò rồi đi thẳng vào một ý chính duy nhất, kết gọn trong một câu;" : "cảnh đầu có câu hỏi gây tò mò và câu chào; cảnh cuối có kết và lời tạm biệt;"} nội dung hoàn toàn gốc; số liệu chỉ dùng loại phổ biến, kiểm chứng được, không bịa; xen kẽ owl_side và đa dạng visual.`;
 
 export async function writeScript(t, { seconds, notes } = {}) {
   const T = targets(seconds);
